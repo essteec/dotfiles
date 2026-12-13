@@ -113,6 +113,10 @@ export SAVEHIST=10000
 # else
 #   export EDITOR='nvim'
 # fi
+
+# made less render nerd icons properly
+export LESSUTFCHARDEF=E000-F8FF:p,F0000-FFFFD:p,100000-10FFFD:p
+
 export EDITOR='vim'
 export BAT_PAGER="less -I"
 
@@ -162,3 +166,7 @@ mkcd() {
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+
+# Vite+ bin (https://viteplus.dev)
+. "$HOME/.config/vite-plus/env"
