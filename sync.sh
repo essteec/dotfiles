@@ -145,37 +145,45 @@ done
 
 # ==============================================================================
 # 2. .local/bin/ Personal Scripts (*.sh only)
+# Only scripts already tracked in the repo are synced; other live scripts stay local.
 # ==============================================================================
-header "2. Syncing Scripts in .local/bin/ (*.sh only)"
-mkdir -p "$TARGET_HOME/.local/bin"
+header "2. Syncing Tracked Scripts in .local/bin/ (*.sh only)"
 
-if [[ -d "$SRC_HOME/.local/bin" ]]; then
-  bin_changes=()
-  bin_total=0
+if [[ -d "$TARGET_HOME/.local/bin" ]]; then
+  if [[ -d "$SRC_HOME/.local/bin" ]]; then
+    bin_changes=()
+    bin_total=0
 
-  while IFS= read -r -d '' sh_file; do
-    bin_total=$((bin_total + 1))
-    filename="$(basename "$sh_file")"
-    src_sh="$sh_file"
-    dst_sh="$TARGET_HOME/.local/bin/$filename"
+    while IFS= read -r -d '' sh_file; do
+      bin_total=$((bin_total + 1))
+      rel_path="${sh_file#"$TARGET_HOME/.local/bin/"}"
+      src_sh="$SRC_HOME/.local/bin/$rel_path"
+      dst_sh="$sh_file"
 
-    changes=$(run_rsync_itemized "$src_sh" "$dst_sh")
-    if [[ -n "$changes" ]]; then
-      bin_changes+=("$filename")
-      TOTAL_CHANGED=$((TOTAL_CHANGED + 1))
+      if [[ -f "$src_sh" ]]; then
+        changes=$(run_rsync_itemized "$src_sh" "$dst_sh")
+        if [[ -n "$changes" ]]; then
+          bin_changes+=("$rel_path")
+          TOTAL_CHANGED=$((TOTAL_CHANGED + 1))
+        fi
+      else
+        warn "Source script '$src_sh' not found on system (skipping)"
+      fi
+    done < <(find "$TARGET_HOME/.local/bin" -maxdepth 1 -type f -name "*.sh" -print0 | sort -z)
+
+    if [[ ${#bin_changes[@]} -gt 0 ]]; then
+      echo -e "  Checked ${bin_total} tracked script(s):"
+      for updated_script in "${bin_changes[@]}"; do
+        echo -e "    ${GREEN}+${RESET} $updated_script"
+      done
+    else
+      echo -e "  Checked ${bin_total} tracked script(s) ${DIM}(all up to date)${RESET}"
     fi
-  done < <(find "$SRC_HOME/.local/bin" -maxdepth 1 -type f -name "*.sh" -print0 | sort -z)
-
-  if [[ ${#bin_changes[@]} -gt 0 ]]; then
-    echo -e "  Checked ${bin_total} script(s) in ~/.local/bin/:"
-    for updated_script in "${bin_changes[@]}"; do
-      echo -e "    ${GREEN}+${RESET} $updated_script"
-    done
   else
-    echo -e "  Checked ${bin_total} script(s) in ~/.local/bin/ ${DIM}(all up to date)${RESET}"
+    warn "Directory '$SRC_HOME/.local/bin' not found (skipping)"
   fi
 else
-  warn "Directory '$SRC_HOME/.local/bin' not found (skipping)"
+  warn "No tracked scripts directory in '$TARGET_HOME/.local/bin' (skipping)"
 fi
 
 # ==============================================================================
